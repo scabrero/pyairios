@@ -14,11 +14,8 @@ from pymodbus.client.mixin import ModbusClientMixin
 from pymodbus.constants import ExcCodes
 from pymodbus.exceptions import ConnectionException as ModbusConnectionException
 from pymodbus.exceptions import ModbusException, ModbusIOException
-from pymodbus.pdu import ExceptionResponse, ModbusPDU
-from pymodbus.pdu.register_message import (
-    WriteMultipleRegistersResponse,
-    WriteSingleRegisterResponse,
-)
+from pymodbus.pdu import ModbusPdu, PDUexception
+from pymodbus.pdu.data_message import PDUwriteMultipleRegisters, PDUwriteSingleRegister
 
 from pyairios.data_model import AiriosDeviceData
 
@@ -103,7 +100,7 @@ class AsyncAiriosModbusClient:
             raise AiriosConnectionException from err
         return self.client.connected
 
-    async def _read_registers(self, register: int, length: int, device_id: int) -> ModbusPDU:
+    async def _read_registers(self, register: int, length: int, device_id: int) -> ModbusPdu:
         """Async read registers from device."""
 
         async with self.lock:
@@ -126,7 +123,7 @@ class AsyncAiriosModbusClient:
                     count=length,
                     device_id=device_id,
                 )
-                if isinstance(response, ExceptionResponse):
+                if isinstance(response, PDUexception):
                     if response.exception_code == ExcCodes.DEVICE_BUSY:
                         message = (
                             "Got a SlaveBusy Modbus Exception while reading "
@@ -207,7 +204,7 @@ class AsyncAiriosModbusClient:
                         value,
                         device_id=device_id,
                     )
-                if isinstance(response, ExceptionResponse):
+                if isinstance(response, PDUexception):
                     message = (
                         f"Failed to write value {value} to register {register}: "
                         f"{response.exception_code:02X}"
@@ -231,10 +228,10 @@ class AsyncAiriosModbusClient:
                 LOGGER.error(message)
                 raise AiriosException(message) from err
             if single_register:
-                assert isinstance(response, WriteSingleRegisterResponse)
+                assert isinstance(response, PDUwriteSingleRegister)
                 r1: bool = response.address == register and response.registers == [value[0]]
                 return r1
-            assert isinstance(response, WriteMultipleRegistersResponse)
+            assert isinstance(response, PDUwriteMultipleRegisters)
             r2: bool = response.address == register and response.count == len(value)
             return r2
 
