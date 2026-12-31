@@ -246,7 +246,7 @@ class AsyncAiriosModbusClient:
             regdesc.description.address, regdesc.description.length, device_id
         )
 
-        value = regdesc.decode(response.registers)
+        value = regdesc.decode(list(response.registers))
         if regdesc.result_adapter:
             value = regdesc.result_adapter(value)
         elif not isinstance(value, regdesc.result_type):
@@ -359,11 +359,11 @@ class AsyncAiriosModbusClient:
         values = []
         for r in regdesc:
             value = r.decode(
-                response.registers[
+                list(response.registers[
                     r.description.address - start.address : r.description.address
                     - start.address
                     + r.description.length
-                ]
+                ])
             )
             values.append(value)
         return values
